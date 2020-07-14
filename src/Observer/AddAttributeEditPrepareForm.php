@@ -12,7 +12,7 @@ use Tofex\Util\Helper\RegistryHelper;
 
 /**
  * @author      Andreas Knollmann
- * @copyright   Copyright (c) 2016-2019 Tofex UG (http://www.tofex.de)
+ * @copyright   Copyright (c) 2014-2020 Tofex UG (http://www.tofex.de)
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
  */
 class AddAttributeEditPrepareForm
