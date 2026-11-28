@@ -1,23 +1,52 @@
 {
-  "name": "tofex/m2-catalog-advanced-filter",
-  "description": "Tofex Magento 2 Catalog Advanced Filter",
-  "require": {
-    "php": "~7.0.0|~7.1.0|~7.2.0|~7.3.0",
-    "magento/framework": "~100.1.0|~101.0.0|~102.0.0",
-    "tofex/m2-base": "~1.0.2",
-    "tofex/m2-catalog": "~1.0.3|~1.1.0|~1.2.0",
-    "tofex/m2-eav": "~1.0.6|~1.1.0|~1.2.0|~1.3.0|~1.4.0",
-    "tofex/m2-util": "~1.2.11|~1.3.0|~1.4.0|~1.5.0|~1.6.0|~1.7.0|~1.8.0"
-  },
-  "type": "magento2-module",
-  "version": "1.0.2",
-  "license": "MIT",
-  "autoload": {
-    "files": [
-      "src/registration.php"
+    "name": "infrangible/m2-catalog-filter-advanced",
+    "description": "Lets shoppers select several values of one layered navigation filter at once, shows filter values as tiles, and opens chosen filters when the page loads.",
+    "type": "magento2-module",
+    "version": "2.0.0",
+    "license": "MIT",
+    "keywords": [
+        "Magento",
+        "Magento 2",
+        "Adobe Commerce",
+        "Layered navigation",
+        "Catalog",
+        "multi select filter",
+        "select several filter values",
+        "filter values as tiles",
+        "expanded filters in layered navigation",
+        "multiple choice layered navigation"
     ],
-    "psr-4": {
-      "Tofex\\CatalogAdvancedFilter\\": "src"
+    "homepage": "https://www.infrangible.dev/modules/catalog-filter-advanced",
+    "authors": [
+        {
+            "name": "Andreas Knollmann",
+            "email": "a.knollmann@seak.dev",
+            "homepage": "https://www.seak.dev",
+            "role": "Developer"
+        }
+    ],
+    "require": {
+        "php": ">=8.1",
+        "ext-ctype": "*",
+        "infrangible/m2-foundation": "~3.0.2",
+        "magento/framework": "~103.0.6",
+        "magento/module-catalog": "~104.0.6",
+        "magento/module-catalog-search": "~102.0.6",
+        "magento/module-config": "~101.2.6",
+        "magento/module-eav": "~102.1.6",
+        "magento/module-elasticsearch": "~101.0.6",
+        "magento/module-layered-navigation": "~100.4.6",
+        "magento/module-theme": "~101.1.6"
+    },
+    "require-dev": {
+        "infrangible/phpstan-magento": "~1.2.0"
+    },
+    "autoload": {
+        "files": [
+            "src/registration.php"
+        ],
+        "psr-4": {
+            "Infrangible\\CatalogFilterAdvanced\\": "src"
+        }
     }
-  }
 }

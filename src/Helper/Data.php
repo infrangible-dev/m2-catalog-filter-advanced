@@ -1,337 +1,212 @@
 <?php
 
-namespace Tofex\CatalogAdvancedFilter\Helper;
-
-use Magento\Catalog\Model\Layer\Category;
-use Magento\Catalog\Model\Layer\Filter\AbstractFilter;
-use Magento\Catalog\Model\ResourceModel\Eav\Attribute;
-use Magento\Framework\App\Config;
-use Magento\Framework\App\Request\Http;
-use Magento\Framework\Exception\NoSuchEntityException;
-use Magento\Framework\Validator\UniversalFactory;
-use Tofex\CatalogAdvancedFilter\Model\IDataSource;
-use Tofex\Util\Helper\ArrayHelper;
-use Tofex\Util\Helper\StoreHelper;
-use Tofex\Util\Helper\VariableHelper;
+declare(strict_types=1);
 
 /**
  * @author      Andreas Knollmann
- * @copyright   Copyright (c) 2014-2020 Tofex UG (http://www.tofex.de)
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
+namespace Infrangible\CatalogFilterAdvanced\Helper;
+
+use Infrangible\CatalogFilterAdvanced\Model\Config\Source\DisplayType;
+use Magento\Catalog\Model\Layer\Filter\AbstractFilter;
+use Magento\CatalogSearch\Model\Layer\Filter\Attribute as AttributeFilter;
+use Magento\Eav\Model\Entity\Attribute\AbstractAttribute;
+use Magento\Framework\App\RequestInterface;
+use Magento\Framework\Exception\LocalizedException;
+
+/**
+ * The settings of the attributes for the layered navigation, and the values selected in a filter.
  */
 class Data
 {
-    /** @var ArrayHelper */
-    protected $arrayHelper;
-
-    /** @var VariableHelper */
-    protected $variableHelper;
-
-    /** @var StoreHelper */
-    protected $storeHelper;
-
-    /** @var \Magento\CatalogSearch\Helper\Data */
-    protected $catalogSearchHelper;
-
-    /** @var Http */
-    protected $request;
-
-    /** @var Category */
-    protected $layer;
-
-    /** @var UniversalFactory */
-    protected $universalFactory;
-
-    /** @var Config */
-    protected $config;
-
-    /** @var array */
-    private $attributeFilterConfiguration = array();
-
-    /** @var array */
-    private $categoryFilterConfiguration;
-
-    /** @var IDataSource */
-    private $dataSource;
+    /** input types of attributes whose options can be shown in another way */
+    private const OPTION_INPUT_TYPES = ['select', 'multiselect'];
 
     /**
-     * Data constructor.
+     * @param RequestInterface $request
+     */
+    public function __construct(protected RequestInterface $request)
+    {
+    }
+
+    /**
+     * Returns the display type of the attribute in the layered navigation.
      *
-     * @param ArrayHelper                        $arrayHelper
-     * @param VariableHelper                     $variableHelper
-     * @param StoreHelper                        $storeHelper
-     * @param \Magento\CatalogSearch\Helper\Data $catalogSearchHelper
-     * @param Http                               $request
-     * @param Category                           $layer
-     * @param UniversalFactory                   $universalFactory
-     * @param Config                             $config
-     */
-    public function __construct(
-        ArrayHelper $arrayHelper,
-        VariableHelper $variableHelper,
-        StoreHelper $storeHelper,
-        \Magento\CatalogSearch\Helper\Data $catalogSearchHelper,
-        Http $request,
-        Category $layer,
-        UniversalFactory $universalFactory,
-        Config $config)
-    {
-        $this->arrayHelper = $arrayHelper;
-        $this->variableHelper = $variableHelper;
-        $this->storeHelper = $storeHelper;
-        $this->catalogSearchHelper = $catalogSearchHelper;
-        $this->request = $request;
-        $this->layer = $layer;
-        $this->universalFactory = $universalFactory;
-        $this->config = $config;
-    }
-
-    /**
-     * @param Attribute $attribute
+     * Attributes without options and swatch attributes (shown by Magento's swatch renderer) always use Magento's
+     * display (single select).
      *
-     * @return array
-     */
-    public function getAttributeFilterConfiguration(Attribute $attribute)
-    {
-        $attributeCode = $attribute->getAttributeCode();
-
-        if ( ! array_key_exists($attributeCode, $this->attributeFilterConfiguration)) {
-            $attributeConfig = array(
-                'display_type' => 'default',
-                'is_hidden'    => 0,
-                'is_closed'    => -1,
-                'position'     => 0
-            );
-
-            $categoryFilterConfiguration = $this->getCategoryFilterConfiguration();
-
-            if (array_key_exists($attributeCode, $categoryFilterConfiguration)) {
-                $attributeConfig = array_merge($attributeConfig, $categoryFilterConfiguration[ $attributeCode ]);
-            }
-
-            $displayType = $this->arrayHelper->getValue($attributeConfig, 'display_type');
-
-            if ($displayType == 'default') {
-                $displayType = $attribute->getData('display_type');
-            }
-
-            $isClosed = $this->arrayHelper->getValue($attributeConfig, 'is_closed');
-
-            if ($isClosed == -1) {
-                $isClosed = $attribute->getData('is_closed');
-            }
-
-            $position = $this->arrayHelper->getValue($attributeConfig, 'position');
-
-            if ($position == 0) {
-                $position = $attribute->getPosition();
-            }
-
-            $this->attributeFilterConfiguration[ $attributeCode ] = array(
-                'display_type' => $displayType,
-                'is_hidden'    => $this->arrayHelper->getValue($attributeConfig, 'is_hidden'),
-                'is_closed'    => $isClosed,
-                'position'     => $position
-            );
-        }
-
-        return $this->attributeFilterConfiguration[ $attributeCode ];
-    }
-
-    /**
-     * @return array
-     */
-    public function getCategoryFilterConfiguration()
-    {
-        if ($this->categoryFilterConfiguration === null) {
-            $category = $this->layer->getCurrentCategory();
-
-            $filterConfiguration = $category->getData('filter_configuration');
-
-            $this->categoryFilterConfiguration = is_array($filterConfiguration) ? $filterConfiguration : array();
-        }
-
-        return $this->categoryFilterConfiguration;
-    }
-
-    /**
-     * @param AbstractFilter[] $filters
-     *
-     * @return AbstractFilter[]
-     */
-    public function sortFilters(array $filters)
-    {
-        $filterPositions = array();
-
-        foreach ($filters as $key => $filter) {
-            /** @var Attribute $filterAttribute */
-            $filterAttribute = $filter->getData('attribute_model');
-
-            $position = -9999;
-
-            if ($filterAttribute !== null) {
-                $filterConfiguration = $this->getAttributeFilterConfiguration($filterAttribute);
-
-                $position = (int)$this->arrayHelper->getValue($filterConfiguration, 'position', 0);
-            }
-
-            $filterPositions[ $key ] = $position;
-        }
-
-        asort($filterPositions, SORT_NUMERIC);
-
-        $sortedFilters = array();
-
-        foreach (array_keys($filterPositions) as $filterKey) {
-            if (array_key_exists($filterKey, $filters)) {
-                $sortedFilters[] = $filters[ $filterKey ];
-            }
-        }
-
-        $activeFilters = array();
-
-        /** @var AbstractFilter $filter */
-        foreach ($sortedFilters as $key => $filter) {
-            /** @var Attribute $filterAttribute */
-            $filterAttribute = $filter->getData('attribute_model');
-
-            $filterRequestVar = $filterAttribute !== null ? $filterAttribute->getAttributeCode() : null;
-
-            $filterValue = ! empty($filterRequestVar) ? $this->request->getParam($filterRequestVar) : null;
-
-            if ( ! $this->variableHelper->isEmpty($filterValue)) {
-                $activeFilters[] = $filter;
-                unset($sortedFilters[ $key ]);
-            }
-        }
-
-        return array_merge($activeFilters, $sortedFilters);
-    }
-
-    /**
-     * @param Attribute $filterAttribute
-     *
-     * @return bool
-     */
-    public function isHidden(Attribute $filterAttribute)
-    {
-        $filterConfiguration = $this->getAttributeFilterConfiguration($filterAttribute);
-
-        return $this->arrayHelper->getValue($filterConfiguration, 'is_hidden', 0) == 1;
-    }
-
-    /**
-     * @param Attribute $filterAttribute
-     *
-     * @return bool
-     */
-    public function isClosed(Attribute $filterAttribute)
-    {
-        $filterConfiguration = $this->getAttributeFilterConfiguration($filterAttribute);
-
-        return $this->arrayHelper->getValue($filterConfiguration, 'is_closed', 0) == 1;
-    }
-
-    /**
-     * @param string $requestVar
-     *
-     * @return bool
-     */
-    public function isActive($requestVar)
-    {
-        if ($requestVar !== null) {
-            $currentValue = $this->request->getParam($requestVar);
-
-            if ( ! $this->variableHelper->isEmpty($currentValue)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * @param Attribute $filterAttribute
+     * @param AbstractAttribute $attribute
      *
      * @return string
      */
-    public function getDisplayType(Attribute $filterAttribute)
+    public function getDisplayType(AbstractAttribute $attribute): string
     {
-        $filterConfiguration = $this->getAttributeFilterConfiguration($filterAttribute);
+        if (! in_array($attribute->getData('frontend_input'), self::OPTION_INPUT_TYPES, true) ||
+            $this->isSwatchAttribute($attribute)) {
 
-        return (string)$this->arrayHelper->getValue($filterConfiguration, 'display_type');
+            return DisplayType::SINGLE_SELECT;
+        }
+
+        $displayType = $attribute->getData('filter_display_type');
+
+        return in_array(
+            $displayType,
+            [DisplayType::MULTI_SELECT, DisplayType::SINGLE_TILE, DisplayType::MULTI_TILE],
+            true
+        ) ? $displayType : DisplayType::SINGLE_SELECT;
     }
 
     /**
-     * @param Attribute $attribute
-     * @param bool      $withDefault
+     * Checks whether several values of the attribute can be selected at once.
      *
-     * @return array
+     * @param AbstractAttribute $attribute
+     *
+     * @return bool
      */
-    public function getDisplayTypes(Attribute $attribute, $withDefault = true)
+    public function isMultiSelect(AbstractAttribute $attribute): bool
     {
-        $displayTypes = array();
-
-        if ($withDefault) {
-            $displayTypes[ 'default' ] = __('Default Setting');
-        }
-
-        if ($attribute->getBackendType() === 'decimal') {
-            $displayTypes[ 'single_select' ] = __('Single Select');
-            $displayTypes[ 'slider' ] = __('Slider');
-            $displayTypes[ 'slider_input' ] = __('Slider Input');
-        } else {
-            $displayTypes[ 'single_select' ] = __('Single Select');
-            $displayTypes[ 'multi_select' ] = __('Multi Select');
-            $displayTypes[ 'multi_select_quicksearch' ] = __('Multi Select Quicksearch');
-            $displayTypes[ 'single_tile' ] = __('Single Tile');
-            $displayTypes[ 'multi_tile' ] = __('Multi Tile');
-            $displayTypes[ 'multi_tile_image' ] = __('Multi Tile Image');
-        }
-
-        return $displayTypes;
+        return in_array(
+            $this->getDisplayType($attribute),
+            [DisplayType::MULTI_SELECT, DisplayType::MULTI_TILE],
+            true
+        );
     }
 
     /**
-     * @param string $mode
+     * Checks whether the values of the attribute are shown as tiles.
      *
-     * @throws NoSuchEntityException
+     * @param AbstractAttribute $attribute
+     *
+     * @return bool
      */
-    public function initDataSource($mode)
+    public function isTile(AbstractAttribute $attribute): bool
     {
-        $dataSourceImplementation = null;
+        return in_array(
+            $this->getDisplayType($attribute),
+            [DisplayType::SINGLE_TILE, DisplayType::MULTI_TILE],
+            true
+        );
+    }
 
-        $dataSourceKey =
-            $this->storeHelper->getStoreConfig('tofex_catalogadvancedfilter/layered_navigation/data_source');
+    /**
+     * Checks whether the filter of the attribute shows its values when the page opens.
+     *
+     * @param AbstractAttribute $attribute
+     *
+     * @return bool
+     */
+    public function isExpanded(AbstractAttribute $attribute): bool
+    {
+        $expanded = $attribute->getData('filter_expanded');
 
-        $dataSourceConfig =
-            $this->config->getValue(sprintf('global/catalog_layered_navigation/data_source/%s', $dataSourceKey));
+        return is_scalar($expanded) && (string)$expanded === '1';
+    }
 
-        if ($dataSourceConfig) {
-            $dataSourceConfigData = $dataSourceConfig->asArray();
+    /**
+     * Returns the attribute of a filter with several selectable values, or null for other filters.
+     *
+     * @param AbstractFilter $filter
+     *
+     * @return AbstractAttribute|null
+     */
+    public function getMultiSelectAttribute(AbstractFilter $filter): ?AbstractAttribute
+    {
+        if (! $filter instanceof AttributeFilter) {
+            return null;
+        }
 
-            if (array_key_exists('model', $dataSourceConfigData)) {
-                /** @var IDataSource $dataSourceImplementation */
-                $dataSourceImplementation = $this->universalFactory->create($dataSourceConfigData[ 'model' ]);
+        try {
+            $attribute = $filter->getAttributeModel();
+        } catch (LocalizedException) {
+            return null;
+        }
 
-                if ($dataSourceImplementation) {
-                    $dataSourceImplementation->setMode($mode);
+        return $this->isMultiSelect($attribute) ? $attribute : null;
+    }
 
-                    if ($mode == IDataSource::MODE_SEARCH) {
-                        $dataSourceImplementation->addSearchTerm($this->catalogSearchHelper->getEscapedQueryText());
-                    }
-                }
+    /**
+     * Returns the option IDs selected in the request parameter of a filter, e.g. "12,15" for two values.
+     *
+     * @param string $requestVar
+     *
+     * @return string[]
+     * @phpstan-return list<string>
+     */
+    public function getSelectedValues(string $requestVar): array
+    {
+        $value = $this->request->getParam($requestVar);
+
+        if (! is_string($value) && ! is_int($value)) {
+            return [];
+        }
+
+        $values = [];
+
+        foreach (explode(',', (string)$value) as $optionId) {
+            $optionId = trim($optionId);
+
+            if (ctype_digit($optionId) && ! in_array($optionId, $values, true)) {
+                $values[] = $optionId;
             }
         }
 
-        $this->dataSource = $dataSourceImplementation;
+        return $values;
     }
 
     /**
-     * @return IDataSource
+     * Returns the selected values with the value added, or without it if it is selected already.
+     *
+     * @param string[] $selectedValues
+     * @param string $value
+     * @phpstan-param list<string> $selectedValues
+     *
+     * @return string[]
+     * @phpstan-return list<string>
      */
-    public function getDataSource()
+    public function toggleValue(array $selectedValues, string $value): array
     {
-        return $this->dataSource;
+        if (in_array($value, $selectedValues, true)) {
+            return array_values(array_diff($selectedValues, [$value]));
+        }
+
+        $selectedValues[] = $value;
+
+        return $selectedValues;
+    }
+
+    /**
+     * Returns the request parameter value of the selected values, or null if none is selected.
+     *
+     * @param string[] $values
+     * @phpstan-param list<string> $values
+     *
+     * @return string|null
+     */
+    public function getParamValue(array $values): ?string
+    {
+        return count($values) > 0 ? implode(',', $values) : null;
+    }
+
+    /**
+     * Checks whether the attribute is shown with swatches (visual or text).
+     *
+     * @param AbstractAttribute $attribute
+     *
+     * @return bool
+     */
+    private function isSwatchAttribute(AbstractAttribute $attribute): bool
+    {
+        $additionalData = $attribute->getData('additional_data');
+
+        if (! is_string($additionalData) || $additionalData === '') {
+            return false;
+        }
+
+        $data = json_decode($additionalData, true);
+
+        return is_array($data) && in_array($data[ 'swatch_input_type' ] ?? null, ['visual', 'text'], true);
     }
 }

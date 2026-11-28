@@ -1,0 +1,105 @@
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
+@infrangible-filter-advanced__border-color: @color-gray76;
+@infrangible-filter-advanced__selected-color: @link__color;
+
+//  Tiles look like the text swatches of sizes in configurable products
+@infrangible-filter-advanced-tile__background: @color-gray94;
+@infrangible-filter-advanced-tile__border: @border-width__base solid #dadada;
+@infrangible-filter-advanced-tile__color: #949494;
+@infrangible-filter-advanced-tile__hover__border: @border-width__base solid @color-white;
+@infrangible-filter-advanced-tile__hover__color: @color-gray20;
+@infrangible-filter-advanced-tile__hover__outline: 1px solid @color-gray60;
+@infrangible-filter-advanced-tile__selected__background: @color-white;
+@infrangible-filter-advanced-tile__selected__color: @color-black;
+@infrangible-filter-advanced-tile__selected__outline: 2px solid @active__color;
+
+& when (@media-common = true) {
+    .filter-options-content {
+        .filter-items-multi {
+            &:not(.filter-items-tile) {
+                .item {
+                    a {
+                        &::before {
+                            border: 1px solid @infrangible-filter-advanced__border-color;
+                            border-radius: 2px;
+                            box-sizing: border-box;
+                            content: '';
+                            display: inline-block;
+                            height: 14px;
+                            margin-right: 6px;
+                            vertical-align: -2px;
+                            width: 14px;
+                        }
+                    }
+
+                    &.item-selected {
+                        a {
+                            &::before {
+                                background: @infrangible-filter-advanced__selected-color;
+                                border-color: @infrangible-filter-advanced__selected-color;
+                                box-shadow: inset 0 0 0 2px @color-white;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        .filter-items-tile {
+            display: flex;
+            flex-wrap: wrap;
+            gap: @indent__xs 7px;
+            padding: 2px;
+
+            .item {
+                margin: 0;
+
+                > a,
+                > span {
+                    .lib-css(background, @infrangible-filter-advanced-tile__background);
+                    .lib-css(border, @infrangible-filter-advanced-tile__border);
+                    .lib-css(color, @infrangible-filter-advanced-tile__color);
+                    display: block;
+                    font-size: @font-size__s;
+                    font-weight: @font-weight__bold;
+                    line-height: 20px;
+                    margin: 0;
+                    min-width: 22px;
+                    padding: 4px 8px;
+                    text-align: center;
+
+                    .count {
+                        font-weight: @font-weight__regular;
+                    }
+                }
+
+                > a {
+                    &:hover {
+                        .lib-css(border, @infrangible-filter-advanced-tile__hover__border);
+                        .lib-css(color, @infrangible-filter-advanced-tile__hover__color);
+                        .lib-css(outline, @infrangible-filter-advanced-tile__hover__outline);
+                        text-decoration: none;
+                    }
+                }
+
+                > span {
+                    opacity: .5;
+                }
+
+                &.item-selected {
+                    > a {
+                        .lib-css(background, @infrangible-filter-advanced-tile__selected__background);
+                        .lib-css(border, @infrangible-filter-advanced-tile__hover__border);
+                        .lib-css(color, @infrangible-filter-advanced-tile__selected__color);
+                        .lib-css(outline, @infrangible-filter-advanced-tile__selected__outline);
+                    }
+                }
+            }
+        }
+    }
+}

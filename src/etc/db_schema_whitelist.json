@@ -1,0 +1,8 @@
+{
+    "catalog_eav_attribute": {
+        "column": {
+            "filter_display_type": true,
+            "filter_expanded": true
+        }
+    }
+}

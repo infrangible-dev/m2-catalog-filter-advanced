@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+use Magento\Catalog\Model\Layer\Filter\Item;
+use Magento\Framework\Escaper;
+use Magento\LayeredNavigation\Block\Navigation\FilterRenderer;
+use Magento\LayeredNavigation\ViewModel\Layer\Filter;
+
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
+/** @var FilterRenderer $block */
+/** @var Escaper $escaper */
+/** @var Item[] $filterItems */
+
+$viewModel = $block->getData('product_layer_view_model');
+$showCount = $viewModel instanceof Filter && $viewModel->shouldDisplayProductCountOnLayer();
+$multiSelect = $block->getData('infrangible_multi_select') === true;
+$tile = $block->getData('infrangible_tile') === true;
+$selectedValues = $block->getData('infrangible_selected_values');
+$selectedValues = is_array($selectedValues) ? $selectedValues : [];
+
+$listClasses = ['items', 'filter-items-advanced'];
+
+if ($multiSelect) {
+    $listClasses[] = 'filter-items-multi';
+}
+
+if ($tile) {
+    $listClasses[] = 'filter-items-tile';
+}
+?>
+<ol class="<?= $escaper->escapeHtmlAttr(implode(' ', $listClasses)) ?>">
+    <?php foreach ($filterItems as $filterItem): ?>
+        <?php
+        $count = (int)$filterItem->getData('count');
+        $selected = in_array((string)$filterItem->getData('value'), $selectedValues, true);
+        $content = '<span class="filter-item-label">' . $filterItem->getData('label') . '</span>';
+
+        if ($showCount) {
+            $content .= '<span class="count">' . $count . '<span class="filter-count-label">' .
+                $escaper->escapeHtml($count === 1 ? __('item') : __('items')) . '</span></span>';
+        }
+        ?>
+        <li class="item<?= $selected ? ' item-selected' : '' ?>">
+            <?php if ($count > 0 || $selected): ?>
+                <a href="<?= $escaper->escapeUrl($filterItem->getUrl()) ?>" rel="nofollow"<?php if ($multiSelect): ?>
+                    role="checkbox" aria-checked="<?= $selected ? 'true' : 'false' ?>"<?php endif; ?>>
+                    <?= /* @noEscape */ $content ?>
+                </a>
+            <?php else: ?>
+                <?= /* @noEscape */ $content ?>
+            <?php endif; ?>
+        </li>
+    <?php endforeach ?>
+</ol>

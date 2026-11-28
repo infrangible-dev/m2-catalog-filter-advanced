@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+
+<!--
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+-->
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="catalog_eav_attribute">
+        <column xsi:type="varchar" name="filter_display_type" nullable="false" length="32" default="single_select" comment="Display Type in Layered Navigation"/>
+        <column xsi:type="smallint" name="filter_expanded" unsigned="true" nullable="false" identity="false" default="0" comment="Expanded in Layered Navigation"/>
+    </table>
+</schema>
