@@ -126,7 +126,7 @@ class DataTest extends TestCase
     {
         $request = $this->createStub(RequestInterface::class);
         $request->method('getParam')->willReturnCallback(
-            static function (string $key): mixed {
+            static function (string $key): array|string|int|null {
                 $params = [
                     'color'    => '50, 53,50,,abc',
                     'size'     => 7,

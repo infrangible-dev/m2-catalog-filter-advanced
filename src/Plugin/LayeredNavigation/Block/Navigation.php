@@ -26,6 +26,9 @@ class Navigation
     /** the accordion settings of the filter list in Luma's template */
     private const ACCORDION_PATTERN = '/(id="narrow-by-list"[^>]*?data-mage-init=\')([^\']*)(\')/';
 
+    /** the start of a filter in the template of Hyvä themes */
+    private const HYVA_PATTERN = '/<(details|div)(?=[^>]*\sclass="[^"]*\bfilter-option\b)[^>]*>/';
+
     /**
      * @param Data $helper
      */
@@ -34,7 +37,7 @@ class Navigation
     }
 
     /**
-     * Opens the expanded filters in the accordion of the filter list.
+     * Opens the expanded filters in the filter list of Luma or Hyvä.
      *
      * @param Subject $subject
      * @param string $result
@@ -43,7 +46,9 @@ class Navigation
      */
     public function afterToHtml(Subject $subject, string $result): string
     {
-        if (! str_contains($result, 'id="narrow-by-list"')) {
+        $isAccordion = str_contains($result, 'id="narrow-by-list"');
+
+        if (! $isAccordion && preg_match(self::HYVA_PATTERN, $result) !== 1) {
             return $result;
         }
 
@@ -53,6 +58,54 @@ class Navigation
             return $result;
         }
 
+        return $isAccordion ? $this->openAccordion($result, $expandedIndexes) :
+            $this->openHyvaFilters($result, $expandedIndexes);
+    }
+
+    /**
+     * Opens the filters in the list of Hyvä.
+     *
+     * @param string $html
+     * @param int[] $expandedIndexes
+     *
+     * @return string
+     */
+    private function openHyvaFilters(string $html, array $expandedIndexes): string
+    {
+        $index = 0;
+
+        return (string)preg_replace_callback(
+            self::HYVA_PATTERN,
+            static function (array $matches) use ($expandedIndexes, &$index): string {
+                $isExpanded = in_array($index++, $expandedIndexes, true);
+                $tag = $matches[ 0 ];
+
+                if (! $isExpanded) {
+                    return $tag;
+                }
+
+                if ($matches[ 1 ] === 'details') {
+                    return substr($tag, 0, -1) . ' open>';
+                }
+
+                // Hyvä 1.3 and 1.4: the state is in the element or, in the theme for a strict CSP, in a component
+                return str_contains($tag, 'open: false') ? str_replace('open: false', 'open: true', $tag) :
+                    substr($tag, 0, -1) . ' x-init="toggle">';
+            },
+            $html
+        );
+    }
+
+    /**
+     * Opens the filters in the accordion of Luma.
+     *
+     * @param string $html
+     * @param int[] $expandedIndexes
+     *
+     * @return string
+     */
+    private function openAccordion(string $html, array $expandedIndexes): string
+    {
         return (string)preg_replace_callback(
             self::ACCORDION_PATTERN,
             static function (array $matches) use ($expandedIndexes): string {
@@ -69,7 +122,7 @@ class Navigation
 
                 return $matches[ 1 ] . json_encode($settings, JSON_HEX_APOS | JSON_UNESCAPED_SLASHES) . $matches[ 3 ];
             },
-            $result,
+            $html,
             1
         );
     }

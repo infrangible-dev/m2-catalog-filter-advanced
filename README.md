@@ -36,6 +36,18 @@ the URL, e.g. `?color=50,53`, so filtered pages can be bookmarked and shared.
 - The check boxes use the border and link colors of the theme. The tiles look like the text swatches of configurable products (e.g. sizes), with the outline in the active color of the theme for selected tiles.
 - Works on category pages and search result pages.
 
+## Hyvä
+
+Hyvä themes are supported without another module: the display types have the same look as in Luma, and **Expanded in
+Layered Navigation** opens the filters.
+
+The styles are part of the styles of the theme, which have to be generated again after the installation:
+
+```bash
+bin/magento hyva:config:generate
+cd app/design/frontend/<Vendor>/<theme>/web/tailwind && npm run build
+```
+
 ## Requirements
 
 - Magento Open Source or Adobe Commerce 2.4.6 or newer, with OpenSearch or Elasticsearch

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0
+
+### Added
+
+- Hyvä themes: styles for the display types, and "Expanded in Layered Navigation" opens the filters.
+- Filters with the data `infrangible_fixed` keep a single value, for the attributes of landing pages.
+
 ## 2.0.0
 
 First version as Infrangible module, based on Tofex Catalog Advanced Filter 1.0.2.

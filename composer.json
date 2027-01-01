@@ -2,7 +2,7 @@
     "name": "infrangible/m2-catalog-filter-advanced",
     "description": "Lets shoppers select several values of one layered navigation filter at once, shows filter values as tiles, and opens chosen filters when the page loads.",
     "type": "magento2-module",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "license": "MIT",
     "keywords": [
         "Magento",

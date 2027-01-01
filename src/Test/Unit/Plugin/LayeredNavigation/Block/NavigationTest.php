@@ -166,4 +166,49 @@ class NavigationTest extends TestCase
 
         return $filter;
     }
+
+    /**
+     * Expanded filters are opened in the filter list of Hyvä, too.
+     *
+     * @return void
+     */
+    public function testAfterToHtmlHyva(): void
+    {
+        $plugin = new Navigation(new Data($this->createStub(RequestInterface::class)));
+
+        $subject = $this->createStub(Subject::class);
+        $subject->method('getFilters')->willReturn(
+            [
+                $this->createAttributeFilter('style', DisplayType::SINGLE_SELECT, '0'),
+                $this->createAttributeFilter('size', DisplayType::SINGLE_SELECT, '1')
+            ]
+        );
+
+        self::assertSame(
+            '<details class="card filter-option">Style</details>' .
+            '<details class="card filter-option" open>Size</details>',
+            $plugin->afterToHtml(
+                $subject,
+                '<details class="card filter-option">Style</details><details class="card filter-option">Size</details>'
+            )
+        );
+
+        // Hyvä 1.3 and 1.4
+        self::assertSame(
+            '<div x-data="{ open: false }" class="filter-option card"></div>' .
+            '<div x-data="{ open: true }" class="filter-option card"></div>',
+            $plugin->afterToHtml(
+                $subject,
+                str_repeat('<div x-data="{ open: false }" class="filter-option card"></div>', 2)
+            )
+        );
+        self::assertSame(
+            '<div x-data="initFilterOption" class="filter-option card"></div>' .
+            '<div x-data="initFilterOption" class="filter-option card" x-init="toggle"></div>',
+            $plugin->afterToHtml(
+                $subject,
+                str_repeat('<div x-data="initFilterOption" class="filter-option card"></div>', 2)
+            )
+        );
+    }
 }

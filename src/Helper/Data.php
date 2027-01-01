@@ -114,7 +114,8 @@ class Data
      */
     public function getMultiSelectAttribute(AbstractFilter $filter): ?AbstractAttribute
     {
-        if (! $filter instanceof AttributeFilter) {
+        // the values of an attribute landing page are no selection of the visitor
+        if (! $filter instanceof AttributeFilter || $filter->getData('infrangible_fixed')) {
             return null;
         }
 
